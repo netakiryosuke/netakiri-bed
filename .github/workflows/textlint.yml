@@ -13,6 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  checks: write
   contents: read
   issues: write
   pull-requests: write
@@ -74,6 +75,7 @@ jobs:
             }
 
             core.setOutput('files', files.join(' '));
+            core.setOutput('files_json', JSON.stringify(files));
             core.setOutput('has_files', files.length > 0 ? 'true' : 'false');
             core.info(`Target files: ${files.join(', ') || '(none)'}`);
 
@@ -84,6 +86,29 @@ jobs:
         run: |
           set -o pipefail
           npx textlint ${{ steps.target.outputs.files }} 2>&1 | tee textlint-result.txt
+
+      - name: Set up reviewdog
+        if: github.event_name == 'pull_request' && steps.target.outputs.has_files == 'true'
+        continue-on-error: true
+        uses: reviewdog/action-setup@d8a7baabd7f3e8544ee4dbde3ee41d0011c3a93f # v1.5.0
+        with:
+          reviewdog_version: v0.21.0
+
+      - name: Add textlint check annotations
+        if: github.event_name == 'pull_request' && steps.target.outputs.has_files == 'true'
+        continue-on-error: true
+        env:
+          REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_FILES: ${{ steps.target.outputs.files_json }}
+        run: |
+          mapfile -t files < <(jq -r '.[]' <<< "$TARGET_FILES")
+          npx textlint --format checkstyle "${files[@]}" |
+            reviewdog \
+              -f=checkstyle \
+              -name=textlint \
+              -reporter=github-pr-check \
+              -filter-mode=added \
+              -fail-level=none
 
       - name: Comment textlint result to PR
         if: github.event_name == 'pull_request' && always()
