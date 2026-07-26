@@ -13,6 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  checks: write
   contents: read
   issues: write
   pull-requests: write
@@ -93,7 +94,7 @@ jobs:
         with:
           reviewdog_version: v0.21.0
 
-      - name: Add textlint review comments
+      - name: Add textlint check annotations
         if: github.event_name == 'pull_request' && steps.target.outputs.has_files == 'true'
         continue-on-error: true
         env:
@@ -105,7 +106,7 @@ jobs:
             reviewdog \
               -f=checkstyle \
               -name=textlint \
-              -reporter=github-pr-review \
+              -reporter=github-pr-check \
               -filter-mode=added \
               -fail-level=none
 
