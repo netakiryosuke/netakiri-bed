@@ -24,12 +24,20 @@ module "acm" {
 module "cloudfront" {
   source = "./modules/cloudfront"
 
-  bucket_regional_domain_name = module.s3.bucket_regional_domain_name
-  origin_id                   = "${var.project}-s3-origin"
-  oac_id                      = module.s3.oac_id
-  domain_name                 = var.domain_name
-  acm_certificate_arn         = module.acm.certificate_arn
-  function_name_prefix        = var.project
+  providers = {
+    aws         = aws
+    aws.useast1 = aws.useast1
+  }
+
+  bucket_regional_domain_name  = module.s3.bucket_regional_domain_name
+  origin_id                    = "${var.project}-s3-origin"
+  oac_id                       = module.s3.oac_id
+  domain_name                  = var.domain_name
+  acm_certificate_arn          = module.acm.certificate_arn
+  function_name_prefix         = var.project
+  access_log_group_name        = "${var.project}-cloudfront-access"
+  access_log_query_name_prefix = "${var.project}/CloudFront"
+  access_log_retention_in_days = 30
 }
 
 # https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_policy

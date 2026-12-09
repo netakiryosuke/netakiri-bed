@@ -27,3 +27,15 @@ variable "function_name_prefix" {
   type = string
 }
 
+variable "access_log_group_name" {
+  type = string
+}
+
+variable "access_log_query_name_prefix" {
+  type = string
+}
+
+variable "access_log_retention_in_days" {
+  type = number
+}
+
